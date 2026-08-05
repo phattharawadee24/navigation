@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:navigation/home.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const Color _primaryGreen = Color.fromARGB(255, 241, 81, 142);
 const Color _fieldBackground = Color(0xFFF0F2F4);
@@ -197,17 +198,34 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _submitLogin() {
+  Future<void> _submitLogin() async {
     if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('กรุณากรอกชื่อบัญชีและรหัสผ่าน')),
       );
       return;
     }
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => const MyHomePage(title: 'หน้าแรก')),
-    );
+    final prefs = await SharedPreferences.getInstance();
+    final savedEmail = prefs.getString('saved_email');
+    final savedPassword = prefs.getString('saved_password');
+    if (savedEmail == null || savedPassword == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ไม่พบบัญชี โปรดลงทะเบียนก่อน')),
+      );
+      return;
+    }
+    if (_emailController.text == savedEmail &&
+        _passwordController.text == savedPassword) {
+      await prefs.setBool('is_logged_in', true);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MyHomePage(title: 'หน้าแรก')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ชื่อบัญชีหรือรหัสผ่านไม่ถูกต้อง')),
+      );
+    }
   }
 
   @override
@@ -282,7 +300,11 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
                   const SizedBox(height: 32),
-                  _buildInputField(icon: Icons.person, hint: 'ชื่อบัญชี/อีเมล'),
+                  _buildInputField(
+                    icon: Icons.person,
+                    hint: 'ชื่อบัญชี/อีเมล',
+                    controller: _emailController,
+                  ),
                   const SizedBox(height: 16),
                   _buildPasswordField(),
                   const SizedBox(height: 28),
@@ -365,6 +387,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
+              controller: _passwordController,
               obscureText: _obscurePassword,
               decoration: const InputDecoration(
                 border: InputBorder.none,
@@ -388,7 +411,11 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildInputField({required IconData icon, required String hint}) {
+  Widget _buildInputField({
+    required IconData icon,
+    required String hint,
+    TextEditingController? controller,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       decoration: BoxDecoration(
@@ -401,6 +428,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
+              controller: controller,
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: hint,
@@ -434,7 +462,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _submitRegister() {
+  Future<void> _submitRegister() async {
     if (_emailController.text.isEmpty ||
         _passwordController.text.isEmpty ||
         _confirmController.text.isEmpty) {
@@ -449,9 +477,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ).showSnackBar(const SnackBar(content: Text('รหัสผ่านไม่ตรงกัน')));
       return;
     }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('saved_email', _emailController.text);
+    await prefs.setString('saved_password', _passwordController.text);
+    await prefs.setBool('is_logged_in', false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('สมัครเรียบร้อย โปรดลงชื่อเข้าใช้')),
+    );
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const MyHomePage(title: 'หน้าแรก')),
+      MaterialPageRoute(builder: (_) => const LoginScreen()),
     );
   }
 
@@ -527,18 +562,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     style: TextStyle(fontSize: 14, color: Colors.black54),
                   ),
                   const SizedBox(height: 32),
-                  _buildInputField(icon: Icons.email, hint: 'อีเมล'),
-                  const SizedBox(height: 16),
                   _buildInputField(
-                    icon: Icons.lock,
-                    hint: 'รหัสผ่าน',
-                    obscure: true,
+                    icon: Icons.email,
+                    hint: 'อีเมล',
+                    controller: _emailController,
                   ),
                   const SizedBox(height: 16),
                   _buildInputField(
                     icon: Icons.lock,
                     hint: 'รหัสผ่าน',
                     obscure: true,
+                    controller: _passwordController,
+                  ),
+                  const SizedBox(height: 16),
+                  _buildInputField(
+                    icon: Icons.lock,
+                    hint: 'รหัสผ่าน',
+                    obscure: true,
+                    controller: _confirmController,
                   ),
                   const SizedBox(height: 28),
                   ElevatedButton(
@@ -586,6 +627,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required IconData icon,
     required String hint,
     bool obscure = false,
+    TextEditingController? controller,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
@@ -599,6 +641,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
+              controller: controller,
               obscureText: obscure,
               decoration: InputDecoration(
                 border: InputBorder.none,

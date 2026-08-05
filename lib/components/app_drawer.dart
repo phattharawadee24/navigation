@@ -4,6 +4,8 @@ import 'package:navigation/customer.dart';
 import 'package:navigation/greenpoint.dart';
 import 'package:navigation/mix_layout.dart';
 import 'package:navigation/profile.dart';
+import 'package:navigation/auth_pages.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -40,6 +42,18 @@ class AppDrawer extends StatelessWidget {
             title: const Text('Profile'),
             onTap: () {
               Get.to(ProfilePage());
+            },
+          ),
+          ListTile(
+            title: const Text('ออกจากระบบ'),
+            onTap: () async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('is_logged_in', false);
+              Navigator.pushAndRemoveUntil(
+                context,
+                MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+                (route) => false,
+              );
             },
           ),
         ],
